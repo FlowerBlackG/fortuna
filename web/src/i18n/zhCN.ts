@@ -217,6 +217,8 @@ export const zhCN = {
   "Use six hexadecimal characters": "请输入六位十六进制字符",
   "Delete this entry? Entries used by records cannot be deleted.":
     "删除此条目？已被记录引用的条目无法删除。",
+  "Search by name or note": "搜索名称或备注",
+  "No matching entries": "没有匹配的条目",
   "No entries yet. Add your first one above.": "暂无条目，可在上方添加。",
   "Display preferences": "显示偏好",
   "Your saved settings are malformed or reference a deleted currency.":

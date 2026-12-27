@@ -330,7 +330,11 @@ function MetadataEditor({
 function MetadataSettings({ resource }: { resource: Resource }) {
   const { metadata, refresh, update, loading } = useMetadata();
   const [editing, setEditing] = useState<MetadataRow | null | undefined>();
-  const rows = entries(metadata, resource);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const rows = entries(metadata, resource).filter(
+    ({ name, note }) => name.toLowerCase().includes(query) || note.toLowerCase().includes(query),
+  );
   function open(id?: string) {
     setEditing(id ? rows.find((entry) => entry.id === id) : null);
   }
@@ -428,6 +432,20 @@ function MetadataSettings({ resource }: { resource: Resource }) {
   return (
     <Card bordered={false} className="settings-section">
       <div className="toolbar">
+        <Input
+          clearable
+          style={{ width: 280 }}
+          placeholder={t("Search by name or note")}
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            pagination.onChange?.({
+              current: 1,
+              previous: pagination.current!,
+              pageSize: pagination.pageSize!,
+            });
+          }}
+        />
         <Button shape="round" disabled={loading} onClick={() => open()}>
           {t(`Add ${resourceNames[resource]}`)}
         </Button>
@@ -448,7 +466,7 @@ function MetadataSettings({ resource }: { resource: Resource }) {
         {...sorting}
         columns={columns}
         loading={loading}
-        empty={t("No entries yet. Add your first one above.")}
+        empty={query ? t("No matching entries") : t("No entries yet. Add your first one above.")}
         pagination={pagination}
       />
       {editing !== undefined && (
