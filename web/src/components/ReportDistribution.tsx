@@ -21,6 +21,11 @@ export function ReportDistribution({
   const currency = chartCurrency(metadata, selectedCurrency);
   const currencyName =
     metadata.currencies.find((item) => item.currency_id === currency)?.name || t("No currency");
+  function pieTitle(title: string, slices: { value: number }[]) {
+    if (!selectedCurrency) return title;
+    const total = slices.reduce((sum, slice) => sum + slice.value, 0);
+    return `${title} (${number(total, decimals)} ${currencyName})`;
+  }
   return (
     <div className="distribution-grid">
       {(["institution_id", "asset_type_id"] as const).map((group) => {
@@ -45,8 +50,8 @@ export function ReportDistribution({
           else negative.push(slice);
         }
         const pies = [
-          { title: t("Positive totals"), sign: 1, data: positive },
-          { title: t("Negative totals"), sign: -1, data: negative },
+          { title: pieTitle(t("Positive totals"), positive), sign: 1, data: positive },
+          { title: pieTitle(t("Negative totals"), negative), sign: -1, data: negative },
         ].filter((pie) => pie.data.length);
         const label =
           group === "asset_type_id"
