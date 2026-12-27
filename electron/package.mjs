@@ -3,7 +3,7 @@ import { arch, platform } from "node:process";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
-import manifest from "./package.json" with { type: "json" };
+import Version from "../web/src/version.ts";
 import { build, Platform, Arch } from "electron-builder";
 
 const mac = platform === "darwin" && arch === "arm64";
@@ -36,7 +36,7 @@ for (const target of mac ? ["dir"] : ["nsis", "zip"]) {
         buildResources: "resources",
         output: `../build/desktop/${portable ? "portable" : "installed"}`,
       },
-      extraMetadata: { main: "main.mjs" },
+      extraMetadata: { main: "main.mjs", version: Version.tag },
       files: [
         "package.json",
         { from: "../build/electron", to: ".", filter: ["*.mjs", "*.cjs"] },
@@ -52,6 +52,7 @@ for (const target of mac ? ["dir"] : ["nsis", "zip"]) {
       },
       forceCodeSigning: signed,
       mac: {
+        bundleVersion: String(Version.code),
         minimumSystemVersion: "26.0",
         hardenedRuntime: signed,
         identity: signed ? undefined : "-",
@@ -76,6 +77,6 @@ if (mac) {
     "--sequesterRsrc",
     "--keepParent",
     path.join(output, "mac-arm64/Fortuna.app"),
-    path.join(output, `Fortuna-${manifest.version}-mac-arm64${signed ? "" : "-adhoc"}.zip`),
+    path.join(output, `Fortuna-${Version.tag}-mac-arm64${signed ? "" : "-adhoc"}.zip`),
   ]);
 }
