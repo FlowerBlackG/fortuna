@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MulanPSL-2.0
 import { getLanguage, t } from "../i18n";
 import { useState } from "react";
+import type { ECharts } from "echarts/core";
 import {
   Alert,
   Button,
@@ -148,7 +149,8 @@ export function AnalysisPage() {
   if (!charts.length) charts.push(positive);
 
   function renderCharts(Chart: typeof StackedChart) {
-    return charts.map(({ sign, points, groups }) => {
+    const zoomGroup = new Set<ECharts>();
+    return charts.map(({ sign, points, groups }, index) => {
       const title = sign === "pos" ? t("Positive totals") : t("Negative totals");
       return (
         <section key={sign} aria-label={title}>
@@ -156,6 +158,8 @@ export function AnalysisPage() {
           <Chart
             points={points}
             groups={groups}
+            zoomGroup={zoomGroup}
+            showSlider={index === charts.length - 1}
             groupLabel={groupLabel}
             currencyName={currencyName}
             money={(value) => `${number(value, decimals)} ${currencyName}`}

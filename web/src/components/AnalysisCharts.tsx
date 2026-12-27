@@ -51,9 +51,28 @@ function tooltipCard(title: string, rows: TooltipRow[], total: string) {
   return card;
 }
 
-export function StackedChart({ points, groups, groupLabel, currencyName, money }: ChartProps) {
+export function StackedChart({
+  points,
+  groups,
+  groupLabel,
+  currencyName,
+  money,
+  zoomGroup,
+  showSlider,
+}: ChartProps & { zoomGroup: Set<ECharts>; showSlider: boolean }) {
   const totalColor = useResolvedTheme() === "dark" ? "#d9e8df" : "#24352f";
   function bindEvents(chart: ECharts) {
+    zoomGroup.add(chart);
+    function syncZoom(event: unknown) {
+      type Range = { start?: number; end?: number; startValue?: number; endValue?: number };
+      const zoom = event as Range & { batch?: Range[] };
+      const { start, end, startValue, endValue } = zoom.batch?.[0] ?? zoom;
+      const action = { type: "dataZoom", start, end, startValue, endValue };
+      for (const peer of zoomGroup) {
+        if (peer !== chart) peer.dispatchAction(action, { silent: true });
+      }
+    }
+    chart.on("datazoom", syncZoom);
     let visible = groups;
     const hide = () => chart.dispatchAction({ type: "hideTip" });
     const legendChange = (event: unknown) => {
@@ -124,6 +143,8 @@ export function StackedChart({ points, groups, groupLabel, currencyName, money }
     chart.getZr().on("globalout", hide);
     chart.on("legendselectchanged", legendChange);
     return () => {
+      zoomGroup.delete(chart);
+      chart.off("datazoom", syncZoom);
       chart.off("mousemove", hover);
       chart.off("mousemove", legendHover);
       chart.off("mouseout", hide);
@@ -154,12 +175,12 @@ export function StackedChart({ points, groups, groupLabel, currencyName, money }
             );
           },
         },
-        grid: { left: 80, right: 30, top: 50, bottom: 80 },
+        grid: { left: 80, right: 30, top: 50, bottom: showSlider ? 80 : 40 },
         xAxis: { type: "time", splitNumber: 4, axisLabel: { hideOverlap: true } },
         yAxis: { type: "value", name: currencyName },
         dataZoom: [
           { type: "inside", filterMode: "none" },
-          { type: "slider", bottom: 8, filterMode: "none" },
+          ...(showSlider ? [{ type: "slider", bottom: 8, filterMode: "none" }] : []),
         ],
         series: [
           ...groups.map(({ id, name, color }) => ({
