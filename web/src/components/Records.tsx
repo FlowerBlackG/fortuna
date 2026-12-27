@@ -299,7 +299,6 @@ export function RecordTable({
     institutionNames.get(row.institution_id) ?? t("Missing institution");
   const currencyName = (id: string) =>
     metadata.currencies.find((item) => item.currency_id === id)?.name ?? t("Missing currency");
-  const money = (value: number, id: string) => `${number(value, decimals)} ${currencyName(id)}`;
   const effective = (row: AssetRecord) => row.amount * row.effective_rate;
   function valuation(row: AssetRecord) {
     const factor = currency ? conversion(rates, row.currency_id, currency) : 1;
@@ -348,7 +347,7 @@ export function RecordTable({
       title: t("Amount"),
       width: 155,
       sorter: (a, b) => a.amount - b.amount,
-      cell: ({ row }) => money(row.amount, row.currency_id),
+      cell: ({ row }) => number(row.amount, decimals),
     },
     {
       colKey: "effective_rate",
