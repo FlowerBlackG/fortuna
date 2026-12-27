@@ -157,7 +157,10 @@ export function StackedChart({ points, groups, groupLabel, currencyName, money }
         grid: { left: 80, right: 30, top: 50, bottom: 80 },
         xAxis: { type: "time", splitNumber: 4, axisLabel: { hideOverlap: true } },
         yAxis: { type: "value", name: currencyName },
-        dataZoom: [{ type: "inside" }, { type: "slider", bottom: 8 }],
+        dataZoom: [
+          { type: "inside", filterMode: "none" },
+          { type: "slider", bottom: 8, filterMode: "none" },
+        ],
         series: [
           ...groups.map(({ id, name, color }) => ({
             id,
