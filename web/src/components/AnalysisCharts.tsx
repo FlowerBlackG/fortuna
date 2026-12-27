@@ -74,22 +74,19 @@ export function StackedChart({ points, groups, groupLabel, currencyName, money }
       if (point.total === null) return hide();
       const hovered = groups[seriesIndex];
       const bands = visible.filter((group) => group === hovered || point.values.get(group.id));
-      const negatives = bands.filter((group) => (point.values.get(group.id) ?? 0) < 0).reverse();
-      const ordered = negatives.concat(
-        bands.filter((group) => (point.values.get(group.id) ?? 0) >= 0),
-      );
-      let center = ordered.indexOf(hovered);
+      let center = bands.indexOf(hovered);
       if (center === -1) {
-        // The dashed total can cross a band or cover the top symbol of a single report.
-        const level = chart.convertFromPixel({ yAxisIndex: 0 }, y);
-        let upper = negatives.reduce((sum, group) => sum + point.values.get(group.id)!, 0);
-        center = ordered.findIndex(
-          (group) => (upper += Math.abs(point.values.get(group.id) ?? 0)) >= level,
+        // The dashed total can cover a band or a single report's symbol.
+        const level = Math.abs(chart.convertFromPixel({ yAxisIndex: 0 }, y));
+        let distance = 0;
+        center = bands.findIndex(
+          (group) => (distance += Math.abs(point.values.get(group.id) ?? 0)) >= level,
         );
-        if (center === -1) center = ordered.length - 1;
+        if (center === -1) center = bands.length - 1;
       }
-      const start = Math.max(0, Math.min(center - 1, ordered.length - 3));
-      const neighbors = ordered.slice(start, start + 3).reverse();
+      const start = Math.max(0, Math.min(center - 1, bands.length - 3));
+      const neighbors = bands.slice(start, start + 3);
+      if (point.total >= 0) neighbors.reverse();
       const total = money(point.total);
       chart.dispatchAction({
         type: "showTip",
@@ -168,7 +165,7 @@ export function StackedChart({ points, groups, groupLabel, currencyName, money }
             type: "line",
             triggerEvent: true,
             stack: "assets",
-            stackStrategy: "samesign",
+            stackStrategy: "all",
             areaStyle: { opacity: 0.6 },
             itemStyle: { color },
             symbolSize: 7,
@@ -197,16 +194,13 @@ export function ReportSankey({ points, groups, groupLabel, money }: ChartProps) 
   const links = [];
   const titles = points.map((p) => p.title);
   if (single) titles.push(groupLabel[0].toUpperCase() + groupLabel.slice(1));
-  const hasNegative = points.some(
-    (point) => point.total !== null && [...point.values.values()].some((v) => v < 0),
-  );
   for (const [index, point] of points.entries()) {
     const depth = single ? 1 : index;
     if (single)
       nodes.push({
         name: "total",
         depth: 0,
-        label: { formatter: hasNegative ? t("Absolute balances") : t("Total") },
+        label: { formatter: t("Total") },
         itemStyle: { color: totalColor },
         index,
       });
@@ -228,12 +222,8 @@ export function ReportSankey({ points, groups, groupLabel, money }: ChartProps) 
           position: depth === titles.length - 1 ? "left" : "right",
         },
       });
-      const prev = points[index - 1];
-      const previousValue = prev?.values.get(group.id) ?? 0;
-      if (
-        single ||
-        (prev && prev.total !== null && Math.sign(previousValue) === Math.sign(value))
-      ) {
+      const previousValue = points[index - 1]?.values.get(group.id) ?? 0;
+      if (single || previousValue) {
         links.push({
           source: single ? "total" : `${index - 1}/${group.id}`,
           target: name,

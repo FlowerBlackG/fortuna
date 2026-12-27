@@ -87,7 +87,6 @@ export function AnalysisPage() {
       title: reportTitle(report),
       time: Date.parse(report.report_time),
       values,
-      total: missing ? null : (result.amounts.get(currency) ?? 0),
     };
   });
   const missing = points.reduce((count, point) => count + point.missing, 0);
@@ -120,13 +119,51 @@ export function AnalysisPage() {
           : `hsl(${Math.round((156 + index * 137.5) % 360)}, 40%, 48%)`,
     };
   });
-  const chartProps = {
-    points,
-    groups,
-    groupLabel,
-    currencyName,
-    money: (value: number) => `${number(value, decimals)} ${currencyName}`,
-  };
+  function chartData(sign: "pos" | "neg") {
+    const active = new Set<string>();
+    const snapshots = points.map(({ title, time, values, missing }) => {
+      const balances = new Map<string, number>();
+      let total = 0;
+      if (!missing) {
+        for (const [id, value] of values) {
+          if ((value < 0 ? "neg" : "pos") !== sign) continue;
+          active.add(id);
+          balances.set(`${id}_${sign}`, value);
+          total += value;
+        }
+      }
+      return { title, time, values: balances, total: missing ? null : total };
+    });
+    return {
+      sign,
+      points: snapshots,
+      groups: groups
+        .filter(({ id }) => active.has(id))
+        .map((group) => ({ ...group, id: `${group.id}_${sign}` })),
+    };
+  }
+  const positive = chartData("pos");
+  const negative = chartData("neg");
+  const charts = [positive, negative].filter((chart) => chart.points.some((p) => p.total));
+  if (!charts.length) charts.push(positive);
+
+  function renderCharts(Chart: typeof StackedChart) {
+    return charts.map(({ sign, points, groups }) => {
+      const title = sign === "pos" ? t("Positive totals") : t("Negative totals");
+      return (
+        <section key={sign} aria-label={title}>
+          <h4>{title}</h4>
+          <Chart
+            points={points}
+            groups={groups}
+            groupLabel={groupLabel}
+            currencyName={currencyName}
+            money={(value) => `${number(value, decimals)} ${currencyName}`}
+          />
+        </section>
+      );
+    });
+  }
   function selectRange(range: "ytd" | "year") {
     const today = new Date();
     const start = new Date(today);
@@ -237,16 +274,12 @@ export function AnalysisPage() {
             )}
           />
         )}
-        <Loading loading={state.loading}>
-          <StackedChart {...chartProps} />
-        </Loading>
+        <Loading loading={state.loading}>{renderCharts(StackedChart)}</Loading>
         <Space>
           <span className="muted">{t("{0} reports · Dashed line: total", reports.length)}</span>
         </Space>
       </Card>
-      <Card title={t("Report Sankey")}>
-        <ReportSankey {...chartProps} />
-      </Card>
+      <Card title={t("Report Sankey")}>{renderCharts(ReportSankey)}</Card>
       <Card title={t("Report values")}>
         <Table
           rowKey="report_id"

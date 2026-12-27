@@ -181,7 +181,6 @@ export const zhCN = {
   "Choose reports to compare.": "请选择要比较的报告。",
   Total: "合计",
   Overview: "概览",
-  "Absolute balances": "余额绝对值",
   "No valued balances in the selected reports": "所选报告中没有可估值的余额",
   "Effective asset value stacked by {0} over time": "按{0}堆叠的资产有效价值趋势",
   "Report Sankey by {0}": "按{0}分组的报告桑基图",
