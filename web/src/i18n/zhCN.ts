@@ -157,9 +157,9 @@ export const zhCN = {
   "Current filters": "当前筛选",
   "{0} record(s) cannot be converted. Configure exchange rates to show a complete distribution.":
     "有 {0} 条记录无法换算，请配置汇率以查看完整分布。",
-  "This view includes negative group totals, which cannot be represented as pie slices. The record totals include them.":
-    "部分分组合计为负值，无法用饼图表示。记录总额已包含这些值。",
-  "No positive values in this view": "当前没有正值",
+  "Positive totals": "正值合计",
+  "Negative totals": "负值合计",
+  "No nonzero totals in this view": "当前没有合计非零的分组",
   "From date": "开始日期",
   "Through date": "结束日期",
   YTD: "今年以来",

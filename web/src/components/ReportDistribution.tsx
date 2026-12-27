@@ -25,23 +25,29 @@ export function ReportDistribution({
     <div className="distribution-grid">
       {(["institution_id", "asset_type_id"] as const).map((group) => {
         const result = distribution(records, rates, currency, group);
-        const negative = [...result.values.values()].some((value) => value < 0);
-        const data = [...result.values]
-          .filter(([, value]) => value > 0)
-          .map(([id, value]) => {
-            const asset = metadata.asset_types.find((item) => item.asset_type_id === id);
-            return {
-              name:
-                group === "asset_type_id"
-                  ? asset?.name || t("Missing asset type")
-                  : metadata.institutions.find((item) => item.institution_id === id)?.name ||
-                    t("Missing institution"),
-              value,
-              ...(group === "asset_type_id" && asset && /^[0-9A-F]{6}$/.test(asset.color)
-                ? { itemStyle: { color: `#${asset.color}` } }
-                : {}),
-            };
-          });
+        const positive = [];
+        const negative = [];
+        for (const [id, value] of result.values) {
+          if (value === 0) continue;
+          const asset = metadata.asset_types.find((item) => item.asset_type_id === id);
+          const slice = {
+            name:
+              group === "asset_type_id"
+                ? asset?.name || t("Missing asset type")
+                : metadata.institutions.find((item) => item.institution_id === id)?.name ||
+                  t("Missing institution"),
+            value: Math.abs(value),
+            ...(group === "asset_type_id" && asset && /^[0-9A-F]{6}$/.test(asset.color)
+              ? { itemStyle: { color: `#${asset.color}` } }
+              : {}),
+          };
+          if (value > 0) positive.push(slice);
+          else negative.push(slice);
+        }
+        const pies = [
+          { title: t("Positive totals"), sign: 1, data: positive },
+          { title: t("Negative totals"), sign: -1, data: negative },
+        ].filter((pie) => pie.data.length);
         const label =
           group === "asset_type_id"
             ? t("Distribution by asset type")
@@ -59,36 +65,35 @@ export function ReportDistribution({
                   result.missing,
                 )}
               />
-            ) : negative ? (
-              <Alert
-                theme="info"
-                message={t(
-                  "This view includes negative group totals, which cannot be represented as pie slices. The record totals include them.",
-                )}
-              />
-            ) : !data.length ? (
-              <Empty description={t("No positive values in this view")} />
+            ) : !pies.length ? (
+              <Empty description={t("No nonzero totals in this view")} />
             ) : (
-              <Chart
-                label={label}
-                option={{
-                  animation: false,
-                  tooltip: {
-                    trigger: "item",
-                    valueFormatter: (value: number) => `${number(value, decimals)} ${currencyName}`,
-                  },
-                  legend: { type: "scroll", bottom: 0 },
-                  series: [
-                    {
-                      type: "pie",
-                      radius: ["35%", "62%"],
-                      center: ["50%", "44%"],
-                      label: { formatter: "{b}: {d}%" },
-                      data,
-                    },
-                  ],
-                }}
-              />
+              pies.map(({ title, sign, data }) => (
+                <div key={sign}>
+                  <h4>{title}</h4>
+                  <Chart
+                    label={`${label} · ${title}`}
+                    option={{
+                      animation: false,
+                      tooltip: {
+                        trigger: "item",
+                        valueFormatter: (value: number) =>
+                          `${number(sign * value, decimals)} ${currencyName}`,
+                      },
+                      legend: { type: "scroll", bottom: 0 },
+                      series: [
+                        {
+                          type: "pie",
+                          radius: ["35%", "62%"],
+                          center: ["50%", "44%"],
+                          label: { formatter: "{b}: {d}%" },
+                          data,
+                        },
+                      ],
+                    }}
+                  />
+                </div>
+              ))
             )}
           </Card>
         );
